@@ -32,7 +32,38 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const path = request.nextUrl.pathname;
+
+  const isPublicRoute =
+    path === "/" ||
+    path === "/login" ||
+    path.startsWith("/recuperar-senha");
+
+  const isSystemRoute =
+    path.startsWith("/dashboard") ||
+    path.startsWith("/pacientes") ||
+    path.startsWith("/agenda") ||
+    path.startsWith("/financeiro") ||
+    path.startsWith("/estoque") ||
+    path.startsWith("/configuracoes");
+
+  if (!user && isSystemRoute) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (user && isPublicRoute) {
+    const dashboardUrl = request.nextUrl.clone();
+    dashboardUrl.pathname = "/dashboard";
+
+    return NextResponse.redirect(dashboardUrl);
+  }
 
   return response;
 }
